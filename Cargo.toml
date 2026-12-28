@@ -1,0 +1,30 @@
+[package]
+name = "egui-theme"
+description = "A design system for egui applications: themes, icons, widgets and a settings window"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+authors = ["Florian Krämer"]
+repository = "https://github.com/floriankraemer/egui-theme"
+license = "GPL-3.0-only"
+exclude = ["docs/screenshots"]
+
+[dependencies]
+egui = "0.38.0"
+fontdb = "0.23.0"
+log = "0.4.35"
+# Icons are paths only, so nothing for text or raster images is needed.
+resvg = { version = "0.50.0", default-features = false }
+serde = { version = "1.0.229", features = ["derive"] }
+toml = "1.2.3"
+
+[dev-dependencies]
+eframe = "0.38.0"
+egui_kittest = { version = "0.38.0", default-features = false }
+
+# Complexity gate: CI runs clippy with `-D warnings`, so these fail the build. Thresholds in clippy.toml.
+[lints.clippy]
+cognitive_complexity = "warn"
+excessive_nesting = "warn"
+too_many_lines = "warn"
