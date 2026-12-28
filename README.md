@@ -60,7 +60,7 @@ If a coding agent builds the application, point it at the design system page fir
 
 ## Development
 
-`make check` runs what CI runs: formatting, clippy with complexity limits, tests, the coupling check and the dependency audit.
+`make check` runs all checks: formatting, clippy with complexity limits, tests, the coupling check and the dependency audit.
 
 ## License
 
