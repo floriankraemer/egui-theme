@@ -12,6 +12,7 @@ mod segmented;
 mod setting_row;
 mod slider;
 mod swatch;
+mod tabs;
 mod toggle;
 
 pub use activity::{busy, pulsing_dot};
@@ -26,6 +27,10 @@ pub use segmented::{Segment, segmented};
 pub use setting_row::setting_row;
 pub use slider::ValueSlider;
 pub use swatch::swatch;
+pub use tabs::{
+    TAB_CURVE, TAB_HEIGHT, TAB_MAX_WIDTH, TAB_MIN_WIDTH, TAB_SCROLL_WIDTH, Tab, TabResponse,
+    tab_arrows, tab_strip_fill, tab_strip_frame,
+};
 pub use toggle::toggle;
 
 use crate::theme;

@@ -193,6 +193,7 @@ fn a_card_acts_at_once_unless_it_is_not_available() {
         assert_eq!(cards_clicked(width, "Scan"), None);
     }
 }
+
 #[test]
 fn menu_entries_are_compact_and_a_small_gap_apart() {
     let mut harness = Harness::new_ui(|ui| {
@@ -213,4 +214,69 @@ fn menu_entries_are_compact_and_a_small_gap_apart() {
         harness.get_by_label("Remove").rect().height(),
         MENU_ITEM_HEIGHT
     );
+}
+
+#[derive(Default)]
+struct Strip {
+    clicked: bool,
+    closed: bool,
+    truncated: bool,
+    width: f32,
+    step: Option<f32>,
+}
+
+fn strip(title: &'static str, offset: f32, max: f32) -> Harness<'static, Strip> {
+    Harness::builder()
+        .with_size(vec2(400.0, 80.0))
+        .build_ui_state(
+            move |ui, state: &mut Strip| {
+                let tab = Tab::new(title, "Close tab").selected(true);
+                state.width = tab.width(ui);
+                let at = egui::Rect::from_min_size(egui::pos2(40.0, 0.0), vec2(state.width, 36.0));
+                let shown = tab.show(ui, at, title);
+                state.clicked |= shown.response.clicked();
+                state.closed |= shown.closed;
+                state.truncated = shown.truncated;
+                let side = |x| egui::Rect::from_min_size(egui::pos2(x, 40.0), vec2(32.0, 32.0));
+                let names = ["Back", "Forward"];
+                let step = tab_arrows(ui, [side(0.0), side(40.0)], names, offset, max);
+                state.step = state.step.or(step);
+            },
+            Strip::default(),
+        )
+}
+
+#[test]
+fn a_tab_is_selected_and_closed_by_different_clicks() {
+    let mut harness = strip("demo", 0.0, 0.0);
+    harness.get_by_role_and_label(Role::Tab, "demo").click();
+    harness.run();
+    assert!(harness.state().clicked && !harness.state().closed);
+    harness.get_by_label("Close tab").click();
+    harness.run();
+    assert!(harness.state().closed);
+}
+
+#[test]
+fn a_long_title_is_cut_off_at_the_largest_width() {
+    let harness = strip(
+        "A title that is much too long to fit into any tab",
+        0.0,
+        0.0,
+    );
+    assert_eq!(harness.state().width, TAB_MAX_WIDTH);
+    assert!(harness.state().truncated);
+    assert!(!strip("demo", 0.0, 0.0).state().truncated);
+}
+
+#[test]
+fn arrows_show_on_overflow_and_stop_at_the_ends() {
+    assert!(strip("demo", 0.0, 0.0).query_by_label("Back").is_none());
+    let mut harness = strip("demo", 0.0, 100.0);
+    harness.get_by_label("Back").click();
+    harness.run();
+    assert_eq!(harness.state().step, None);
+    harness.get_by_label("Forward").click();
+    harness.run();
+    assert_eq!(harness.state().step, Some(1.0));
 }

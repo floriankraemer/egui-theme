@@ -72,6 +72,8 @@ icons! {
     MORE = "ellipsis",
     CHEVRON_DOWN = "chevron-down",
     CHEVRON_UP = "chevron-up",
+    CHEVRON_LEFT = "chevron-left",
+    CHEVRON_RIGHT = "chevron-right",
     FULL_SCREEN = "fullscreen",
     MONITOR = "monitor",
     APP_WINDOW = "app-window",
