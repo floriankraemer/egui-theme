@@ -21,7 +21,7 @@ pub use button::{Button, Kind, split_button};
 pub use cards::{Card, PICTURE_RATIO, StartScreen, start_screen};
 pub use fit::{Side, fit_row};
 pub use kbd::kbd;
-pub use menu::{MenuItem, menu, popover};
+pub use menu::{MENU_GAP, MENU_ITEM_HEIGHT, MenuItem, menu, popover};
 pub use segmented::{Segment, segmented};
 pub use setting_row::setting_row;
 pub use slider::ValueSlider;

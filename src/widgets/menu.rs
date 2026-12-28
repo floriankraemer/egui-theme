@@ -2,12 +2,16 @@
 
 use super::focus_ring;
 use crate::icons::{self, Icon};
-use crate::theme::{self, CONTROL_HEIGHT, GAP};
+use crate::theme::{self, GAP};
 use egui::{
     CornerRadius, FontSelection, Frame, Margin, Popup, PopupCloseBehavior, Rect, Response, Role,
     Sense, TextStyle, TextWrapMode, Ui, Vec2, Widget, WidgetInfo, WidgetText, pos2, vec2,
 };
 
+/// Height of a menu entry, less than a control's so that long menus stay short.
+pub const MENU_ITEM_HEIGHT: f32 = 28.0;
+/// Space between the entries of a menu.
+pub const MENU_GAP: f32 = 2.0;
 const MENU_WIDTH: f32 = 220.0;
 const POPOVER_WIDTH: f32 = 320.0;
 const ICON_PT: f32 = 16.0;
@@ -16,7 +20,7 @@ const PADDING: f32 = 8.0;
 /// Clicking `trigger` opens the menu; choosing an item closes it.
 pub fn menu(trigger: &Response, add: impl FnOnce(&mut Ui)) {
     Popup::menu(trigger).width(MENU_WIDTH).show(|ui| {
-        ui.spacing_mut().item_spacing.y = 0.0;
+        ui.spacing_mut().item_spacing.y = MENU_GAP;
         add(ui);
     });
 }
@@ -69,7 +73,7 @@ impl Widget for MenuItem<'_> {
         let shortcut = self.shortcut.map(|s| galley(s.into(), TextStyle::Small));
         let shortcut_width = shortcut.as_ref().map_or(0.0, |g| g.size().x + 2.0 * GAP);
         let natural = 2.0 * PADDING + ICON_PT + GAP + label.size().x + shortcut_width;
-        let size = vec2(natural.max(ui.available_width()), CONTROL_HEIGHT);
+        let size = vec2(natural.max(ui.available_width()), MENU_ITEM_HEIGHT);
         let (rect, response) = ui.allocate_exact_size(size, Sense::click());
         let enabled = ui.is_enabled();
         response.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, self.label));

@@ -193,3 +193,24 @@ fn a_card_acts_at_once_unless_it_is_not_available() {
         assert_eq!(cards_clicked(width, "Scan"), None);
     }
 }
+#[test]
+fn menu_entries_are_compact_and_a_small_gap_apart() {
+    let mut harness = Harness::new_ui(|ui| {
+        let more = ui.add(Button::icon_only(Icon::MORE, "More"));
+        menu(&more, |ui| {
+            ui.add(MenuItem::new(Icon::SAVE, "Save"));
+            ui.add(MenuItem::new(Icon::COPY, "Copy"));
+            ui.add(Button::icon_only(Icon::CANCEL, "Remove").compact());
+        });
+    });
+    harness.get_by_label("More").click();
+    harness.run();
+    let save = harness.get_by_label("Save").rect();
+    let copy = harness.get_by_label("Copy").rect();
+    assert_eq!(save.height(), MENU_ITEM_HEIGHT);
+    assert_eq!(copy.top() - save.bottom(), MENU_GAP);
+    assert_eq!(
+        harness.get_by_label("Remove").rect().height(),
+        MENU_ITEM_HEIGHT
+    );
+}

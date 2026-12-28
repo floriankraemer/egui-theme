@@ -260,7 +260,7 @@ Do not animate changes between states.
 
 ### Button
 
-Height 32, horizontal padding 12, radius 6, icon 16, gap 8, optional trailing chevron.
+Height 32, horizontal padding 12, radius 6, icon 16, gap 8, optional trailing chevron. An icon button that stands in a menu is as high as its entries, 28.
 
 | Kind | Fill | Outline | Content | Use |
 | --- | --- | --- | --- | --- |
@@ -326,8 +326,8 @@ One chip holds the whole combination, for example **Ctrl+N**.
 ### Menu and popover
 
 A **menu** is a list of actions and closes when one is chosen.
-It is 220 wide or more, with 4 px padding and no gap between entries.
-An entry is 32 high with 8 px side padding, a 16 px icon, the label, and the shortcut on the right in small `dim` text.
+It is 220 wide or more, with 4 px padding and 2 px between entries.
+An entry is 28 high with 8 px side padding, a 16 px icon, the label, and the shortcut on the right in small `dim` text.
 A separator groups related entries.
 Disabled entries stay in place, followed by one small line that says when they become available.
 
@@ -649,8 +649,8 @@ body {
 .ui-float { padding: 11px; border: 1px solid var(--control); border-radius: 8px; background: var(--panel); box-shadow: var(--shadow); }
 .ui-popover { width: 320px; }
 .ui-toast { display: flex; gap: 8px; max-width: 420px; }
-.ui-menu { min-width: 220px; padding: 4px; }
-.ui-menu-item { display: flex; align-items: center; gap: 8px; width: 100%; height: 32px; padding: 0 8px; border: 0; border-radius: 4px; background: transparent; color: var(--text); font: inherit; }
+.ui-menu { display: flex; flex-direction: column; gap: 2px; min-width: 220px; padding: 4px; }
+.ui-menu-item { display: flex; align-items: center; gap: 8px; width: 100%; height: 28px; padding: 0 8px; border: 0; border-radius: 4px; background: transparent; color: var(--text); font: inherit; }
 .ui-menu-item:hover, .ui-menu-item:focus-visible { background: var(--hi); }
 .ui-menu-item:disabled { opacity: 0.45; }
 .ui-menu-item > .ui-small { margin-left: auto; padding-left: 8px; }
