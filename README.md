@@ -10,7 +10,8 @@ It was extracted from the screenshot tool [Ferroshot](https://github.com/florian
 ## Contents
 
 - 29 themes, with all further colours derived so that text and controls keep WCAG AA contrast in each of them
-- 59 [Lucide](https://lucide.dev) icons, and support for your own
+- 61 [Lucide](https://lucide.dev) icons, and support for your own
+- Browser-style tabs with concave corners, fading titles, group lines and arrows when they overflow
 - Buttons, split buttons, segmented controls, switches, sliders, swatches, menus, popovers, key chips, cards and progress marks
 - Bars that drop their labels instead of clipping when the window gets narrow or a language is long
 - A settings window with pages, search, dependent rows, shortcut editing and theme tiles
@@ -23,7 +24,7 @@ It needs `egui` 0.38 and Rust 1.100.
 
 ```toml
 [dependencies]
-egui-theme = { git = "https://github.com/floriankraemer/egui-theme", tag = "v0.1.0" }
+egui-theme = { git = "https://github.com/floriankraemer/egui-theme", tag = "v0.2.0" }
 ```
 
 Apply a theme when the application starts, and use the widgets like those of egui:

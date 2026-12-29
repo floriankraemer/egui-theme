@@ -12,6 +12,7 @@ mod segmented;
 mod setting_row;
 mod slider;
 mod swatch;
+mod tabs;
 mod toggle;
 
 pub use activity::{busy, pulsing_dot};
@@ -21,11 +22,15 @@ pub use button::{Button, Kind, split_button};
 pub use cards::{Card, PICTURE_RATIO, StartScreen, start_screen};
 pub use fit::{Side, fit_row};
 pub use kbd::kbd;
-pub use menu::{MenuItem, menu, popover};
+pub use menu::{MENU_GAP, MENU_ITEM_HEIGHT, MenuItem, menu, popover};
 pub use segmented::{Segment, segmented};
 pub use setting_row::setting_row;
 pub use slider::ValueSlider;
 pub use swatch::swatch;
+pub use tabs::{
+    TAB_CURVE, TAB_HEIGHT, TAB_MAX_WIDTH, TAB_MIN_WIDTH, TAB_SCROLL_WIDTH, Tab, TabResponse,
+    tab_arrows, tab_strip_fill, tab_strip_frame,
+};
 pub use toggle::toggle;
 
 use crate::theme;

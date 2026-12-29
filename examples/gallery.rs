@@ -12,8 +12,9 @@ use egui_theme::theme;
 use egui_theme::toast::{Level, Toast, Toasts};
 use egui_theme::widgets::{
     Button, CONTENT_PADDING, Card, Kind, MenuItem, PICTURE_RATIO, Segment, Side, StartScreen,
-    ValueSlider, bar_frame, bar_separator, busy, fit_row, kbd, menu, popover, pulsing_dot,
-    segmented, split_button, start_screen, swatch, toggle,
+    TAB_CURVE, TAB_HEIGHT, TAB_SCROLL_WIDTH, Tab as TabWidget, ValueSlider, bar_frame,
+    bar_separator, busy, fit_row, kbd, menu, popover, pulsing_dot, segmented, split_button,
+    start_screen, swatch, tab_arrows, tab_strip_frame, toggle,
 };
 use std::path::Path;
 
@@ -42,7 +43,39 @@ enum Tab {
     Appearance,
 }
 
+/// The tabs of the gallery's own tab strip.
+struct Documents {
+    names: Vec<&'static str>,
+    active: usize,
+    offset: f32,
+}
+
+impl Default for Documents {
+    fn default() -> Self {
+        let names = vec![
+            "demo",
+            "Documents",
+            "Pictures",
+            "Downloads",
+            "Projects",
+            "website",
+            "assets",
+            "Holiday photos of last summer",
+            "Reports",
+            "Music",
+            "Videos",
+            "Notes",
+        ];
+        Self {
+            names,
+            active: 1,
+            offset: 0.0,
+        }
+    }
+}
+
 struct Gallery {
+    documents: Documents,
     screen: Screen,
     values: Values,
     settings: Option<SettingsView<Tab>>,
@@ -87,6 +120,7 @@ impl Gallery {
         };
         theme::apply(ctx, &theme::resolve(&values.theme, ctx.system_theme()));
         Self {
+            documents: Documents::default(),
             screen: Screen::Start,
             values,
             settings: None,
@@ -191,6 +225,7 @@ impl Gallery {
                 .inner_margin(Margin::same(CONTENT_PADDING))
                 .show(ui, |ui| {
                     buttons(ui);
+                    tabs(ui, &mut self.documents);
                     self.inputs(ui);
                     states(ui);
                 });
@@ -349,6 +384,74 @@ fn buttons(ui: &mut Ui) {
         kbd(ui, "Ctrl+N");
     });
     ui.add_space(8.0);
+}
+
+/// The strip, the arrows it gets once the tabs don't fit, and the bar the selected tab flows into.
+fn tabs(ui: &mut Ui, documents: &mut Documents) {
+    ui.strong("Tabs");
+    ui.scope(|ui| {
+        ui.spacing_mut().item_spacing = egui::Vec2::ZERO;
+        tab_strip_frame(ui.ctx()).show(ui, |ui| tab_row(ui, documents));
+        let panel = theme::colors(ui.ctx()).panel;
+        bar_frame(panel).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.label(documents.names.get(documents.active).copied().unwrap_or(""));
+        });
+    });
+    ui.add_space(8.0);
+}
+
+fn tab_row(ui: &mut Ui, documents: &mut Documents) {
+    let size = egui::vec2(ui.available_width(), TAB_HEIGHT);
+    let (row, _) = ui.allocate_exact_size(size, egui::Sense::hover());
+    let side = egui::Vec2::splat(theme::CONTROL_HEIGHT);
+    let view = row.shrink2(egui::vec2(side.x, 0.0));
+    let mut child = ui.new_child(egui::UiBuilder::new().max_rect(view));
+    let output = ScrollArea::horizontal()
+        .auto_shrink(false)
+        .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
+        .horizontal_scroll_offset(documents.offset)
+        .show(&mut child, |ui| tab_list(ui, documents));
+    let max = (output.content_size.x - output.inner_rect.width()).max(0.0);
+    documents.offset = output.state.clamped_offset().x;
+    let back = egui::Rect::from_min_size(row.min, side);
+    let forward = egui::Rect::from_min_size(egui::pos2(row.right() - side.x, row.top()), side);
+    let names = ["Scroll tabs left", "Scroll tabs right"];
+    if let Some(step) = tab_arrows(ui, [back, forward], names, documents.offset, max) {
+        documents.offset = (documents.offset + step * TAB_SCROLL_WIDTH).clamp(0.0, max);
+    }
+}
+
+fn tab_list(ui: &mut Ui, documents: &mut Documents) {
+    ui.spacing_mut().item_spacing.x = 0.0;
+    let mut closed = None;
+    ui.horizontal(|ui| {
+        ui.add_space(TAB_CURVE);
+        for (index, name) in documents.names.iter().enumerate() {
+            let selected = index == documents.active;
+            let separator = !selected && index > 0 && index - 1 != documents.active;
+            let tab = TabWidget::new(name, "Close tab")
+                .selected(selected)
+                .separator(separator)
+                .dot((*name == "website").then_some(theme::colors(ui.ctx()).accent));
+            let size = egui::vec2(tab.width(ui), TAB_HEIGHT);
+            let (rect, _) = ui.allocate_exact_size(size, egui::Sense::hover());
+            let shown = tab.show(ui, rect, name);
+            if shown.response.clicked() {
+                documents.active = index;
+            }
+            if shown.closed || shown.response.middle_clicked() {
+                closed = Some(index);
+            }
+        }
+        ui.add_space(TAB_CURVE);
+    });
+    if let Some(index) = closed {
+        documents.names.remove(index);
+        documents.active = documents
+            .active
+            .min(documents.names.len().saturating_sub(1));
+    }
 }
 
 fn states(ui: &mut Ui) {

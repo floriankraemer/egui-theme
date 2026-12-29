@@ -1,6 +1,6 @@
 //! The push button in its four kinds, with a label, an icon or both.
 
-use super::{focus_ring, tooltip};
+use super::{MENU_ITEM_HEIGHT, focus_ring, tooltip};
 use crate::icons::{self, Icon};
 use crate::theme::{self, CONTROL_HEIGHT, CONTROL_RADIUS, Colors, GAP, mix};
 use egui::{
@@ -37,6 +37,7 @@ pub struct Button<'a> {
     shortcut: Option<&'a str>,
     hint: Option<&'a str>,
     selected: Option<bool>,
+    side: f32,
     pub(super) corners: CornerRadius,
 }
 
@@ -52,6 +53,7 @@ impl<'a> Button<'a> {
             shortcut: None,
             hint: None,
             selected: None,
+            side: CONTROL_HEIGHT,
             corners: CornerRadius::same(CONTROL_RADIUS),
         }
     }
@@ -74,6 +76,12 @@ impl<'a> Button<'a> {
     /// An icon after the label, such as the chevron of a button that opens something.
     pub fn trailing(mut self, icon: Icon) -> Self {
         self.trailing = Some(icon);
+        self
+    }
+
+    /// Makes an icon-only button no higher than a menu entry, for one that stands in a menu.
+    pub fn compact(mut self) -> Self {
+        self.side = MENU_ITEM_HEIGHT;
         self
     }
 
@@ -134,7 +142,7 @@ impl<'a> Button<'a> {
     fn size(&self, galley: Option<&Galley>) -> Vec2 {
         let icon = self.icon.map_or(0.0, |_| self.icon_pt);
         if galley.is_none() && self.trailing.is_none() {
-            return vec2(CONTROL_HEIGHT, CONTROL_HEIGHT);
+            return Vec2::splat(self.side);
         }
         let content = self.content_width(icon, galley);
         vec2(2.0 * PADDING + content, CONTROL_HEIGHT)
