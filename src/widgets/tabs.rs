@@ -1,5 +1,6 @@
 //! Browser-style tabs. The selected one is filled like the bar below and flows into it with two
-//! concave corners; the others lie flat on the strip.
+//! concave corners and is outlined; its outline runs on along the foot of the strip.
+//! The others have a faint outline of their own.
 //!
 //! The application places the tabs, so it decides about shrinking, scrolling and dragging them.
 
@@ -8,10 +9,10 @@ use crate::icons::{self, Icon};
 use crate::theme::{self, Colors, mix};
 use egui::epaint::Mesh;
 use egui::{
-    Color32, Context, CornerRadius, Frame, Galley, Margin, Rect, Response, Role, Sense, Shape,
-    Stroke, StrokeKind, TextStyle, Ui, Vec2, WidgetInfo, pos2,
+    Color32, Context, CornerRadius, Frame, Galley, Margin, Pos2, Rangef, Rect, Response, Role,
+    Sense, Shape, Stroke, StrokeKind, TextStyle, Ui, Vec2, WidgetInfo, pos2,
 };
-use std::f32::consts::{FRAC_PI_2, PI};
+use std::f32::consts::{FRAC_PI_2, PI, TAU};
 use std::sync::Arc;
 
 /// Height of the place a tab is shown in. The selected tab fills it, the others are 2 px lower.
@@ -27,6 +28,12 @@ pub const TAB_CURVE: f32 = 8.0;
 
 const RAISE: f32 = 2.0;
 const TOP_RADIUS: u8 = 8;
+const TOP_CORNERS: CornerRadius = CornerRadius {
+    nw: TOP_RADIUS,
+    ne: TOP_RADIUS,
+    sw: 0,
+    se: 0,
+};
 const LEFT_PADDING: f32 = 12.0;
 const RIGHT_PADDING: f32 = 6.0;
 const SPACING: f32 = 8.0;
@@ -35,8 +42,9 @@ const CLOSE_ICON: f32 = 16.0;
 const CLOSE_RADIUS: u8 = 4;
 const DOT: f32 = 8.0;
 const LINE: f32 = 2.0;
-/// How far above and below a separator ends.
-const SEPARATOR_INSET: f32 = 9.0;
+/// How far an unselected tab's outline stands inside its place, clear of the neighbour's corner.
+const OUTLINE_INSET: f32 = 3.0;
+const ARC_STEPS: u8 = 8;
 /// Over how many points a title that is cut off fades out.
 const FADE: f32 = 20.0;
 const HOVER_SHARE: f32 = 0.55;
@@ -70,7 +78,6 @@ pub struct Tab<'a> {
     close_name: &'a str,
     close_tooltip: &'a str,
     selected: bool,
-    separator: bool,
     dot: Option<Color32>,
     line: Option<Color32>,
 }
@@ -92,7 +99,6 @@ impl<'a> Tab<'a> {
             close_name,
             close_tooltip: close_name,
             selected: false,
-            separator: false,
             dot: None,
             line: None,
         }
@@ -106,12 +112,6 @@ impl<'a> Tab<'a> {
 
     pub fn selected(mut self, selected: bool) -> Self {
         self.selected = selected;
-        self
-    }
-
-    /// A line at the left edge, for a tab whose left neighbour is another unselected tab.
-    pub fn separator(mut self, separator: bool) -> Self {
-        self.separator = separator;
         self
     }
 
@@ -175,30 +175,12 @@ impl<'a> Tab<'a> {
 
     /// Returns what is now behind the title.
     fn paint_frame(&self, ui: &Ui, rect: Rect, body: Rect, colors: &Colors) -> Color32 {
-        let strip = tab_strip_fill(ui.ctx());
-        let top = CornerRadius {
-            nw: TOP_RADIUS,
-            ne: TOP_RADIUS,
-            sw: 0,
-            se: 0,
-        };
-        let hovered = ui.is_enabled() && ui.rect_contains_pointer(rect);
         let fill = if self.selected {
-            ui.painter().rect_filled(rect, top, colors.panel);
-            ui.painter().extend(curves(rect, colors.panel));
+            paint_selected(ui, rect, colors);
             colors.panel
-        } else if hovered {
-            let fill = mix(strip, colors.panel, HOVER_SHARE);
-            ui.painter().rect_filled(body, top, fill);
-            fill
         } else {
-            strip
+            paint_unselected(ui, rect, body, colors)
         };
-        if self.separator && !self.selected {
-            let y = body.y_range().shrink(SEPARATOR_INSET);
-            let x = body.left() + 0.5;
-            ui.painter().vline(x, y, Stroke::new(1.0, colors.border));
-        }
         if let Some(color) = self.line {
             let line = Rect::from_min_max(pos2(rect.left(), rect.bottom() - LINE), rect.max);
             ui.painter().rect_filled(line, 0, color);
@@ -260,15 +242,86 @@ fn focus_inside(ui: &Ui, response: &Response, rect: Rect) {
     if !response.has_focus() {
         return;
     }
-    let top = CornerRadius {
-        nw: TOP_RADIUS,
-        ne: TOP_RADIUS,
-        sw: 0,
-        se: 0,
-    };
     let stroke = Stroke::new(2.0, theme::colors(ui.ctx()).accent);
     ui.painter()
-        .rect_stroke(rect, top, stroke, StrokeKind::Inside);
+        .rect_stroke(rect, TOP_CORNERS, stroke, StrokeKind::Inside);
+}
+
+fn paint_selected(ui: &Ui, rect: Rect, colors: &Colors) {
+    ui.painter().rect_filled(rect, TOP_CORNERS, colors.panel);
+    ui.painter().extend(curves(rect, colors.panel));
+    let stroke = Stroke::new(1.0, colors.control);
+    ui.painter().add(Shape::line(outline(rect), stroke));
+    paint_baseline(ui, rect, stroke);
+}
+
+/// Returns the fill of the tab.
+fn paint_unselected(ui: &Ui, rect: Rect, body: Rect, colors: &Colors) -> Color32 {
+    let strip = tab_strip_fill(ui.ctx());
+    let hovered = ui.is_enabled() && ui.rect_contains_pointer(rect);
+    let fill = if hovered {
+        mix(strip, colors.panel, HOVER_SHARE)
+    } else {
+        strip
+    };
+    ui.painter().rect(
+        body.shrink2(Vec2::new(OUTLINE_INSET, 0.0)),
+        TOP_CORNERS,
+        fill,
+        Stroke::new(1.0, colors.border),
+        StrokeKind::Inside,
+    );
+    fill
+}
+
+/// The line between the strip and what is below it, on both sides of the selected tab.
+/// It crosses the whole strip, so it reaches beyond the area that scrolls the tabs.
+fn paint_baseline(ui: &Ui, tab: Rect, stroke: Stroke) {
+    let clip = ui.clip_rect();
+    let strip = strip_range(ui);
+    let mut painter = ui.painter().clone();
+    painter.set_clip_rect(Rect::from_x_y_ranges(strip, clip.y_range()));
+    let y = tab.bottom() - 0.5;
+    let left = (tab.left() - TAB_CURVE).max(clip.left());
+    let right = (tab.right() + TAB_CURVE).min(clip.right());
+    painter.hline(strip.min..=left, y, stroke);
+    painter.hline(right..=strip.max, y, stroke);
+}
+
+/// The width of the frame made by [`tab_strip_frame`], or of what is visible without one.
+fn strip_range(ui: &Ui) -> Rangef {
+    let fill = tab_strip_fill(ui.ctx());
+    ui.stack()
+        .iter()
+        .find(|node| node.frame().fill == fill)
+        .map_or(ui.clip_rect().x_range(), |node| {
+            (node.max_rect + node.frame().inner_margin).x_range()
+        })
+}
+
+/// Up the left corner of the selected tab, over its top and down the right one.
+fn outline(tab: Rect) -> Vec<Pos2> {
+    let (left, right) = (tab.left() + 0.5, tab.right() - 0.5);
+    let (top, bottom) = (tab.top() + 0.5, tab.bottom() - 0.5);
+    let (curve, corner) = (TAB_CURVE, f32::from(TOP_RADIUS));
+    let foot = bottom - curve;
+    let head = top + corner;
+    [
+        arc(pos2(left - curve, foot), curve, FRAC_PI_2, 0.0),
+        arc(pos2(left + corner, head), corner, PI, PI + FRAC_PI_2),
+        arc(pos2(right - corner, head), corner, PI + FRAC_PI_2, TAU),
+        arc(pos2(right + curve, foot), curve, PI, FRAC_PI_2),
+    ]
+    .concat()
+}
+
+fn arc(center: Pos2, radius: f32, from: f32, to: f32) -> Vec<Pos2> {
+    (0..=ARC_STEPS)
+        .map(|step| {
+            let angle = from + (to - from) * f32::from(step) / f32::from(ARC_STEPS);
+            center + radius * Vec2::angled(angle)
+        })
+        .collect()
 }
 
 /// The two concave corners beside the bottom of the selected tab.
@@ -278,11 +331,7 @@ fn curves(tab: Rect, fill: Color32) -> [Shape; 2] {
     // Each fan starts 1 px inside the tab, so no seam shows between the two, and goes
     // clockwise, which keeps its first point the one every triangle of the fill starts at.
     let corner = |inside: f32, center: f32, from: f32, to: f32| {
-        let steps = 8;
-        let arc = (0..=steps).map(|step| {
-            let angle = from + (to - from) * step as f32 / steps as f32;
-            pos2(center + r * angle.cos(), y + r * angle.sin())
-        });
+        let arc = arc(pos2(center, y), r, from, to);
         let mut points = vec![pos2(inside, tab.bottom())];
         if inside < center {
             // Right corner: up the side of the tab, then out and down the arc.

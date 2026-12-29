@@ -24,7 +24,7 @@ It needs `egui` 0.38 and Rust 1.100.
 
 ```toml
 [dependencies]
-egui-theme = { git = "https://github.com/floriankraemer/egui-theme", tag = "v0.2.0" }
+egui-theme = { git = "https://github.com/floriankraemer/egui-theme", tag = "v0.3.0" }
 ```
 
 Apply a theme when the application starts, and use the widgets like those of egui:

@@ -179,6 +179,7 @@ pub const TEXT_SIZE: f32 = 14.0;
 pub const SMALL_TEXT_SIZE: f32 = 12.0;
 const HEADING_SIZE: f32 = 18.0;
 const DISABLED_ALPHA: f32 = 0.45;
+pub const SCROLL_BAR_WIDTH: f32 = 14.0;
 
 fn set_metrics(style: &mut egui::Style) {
     let sizes = [
@@ -196,6 +197,9 @@ fn set_metrics(style: &mut egui::Style) {
     style.spacing.button_padding = vec2(12.0, 6.0);
     style.spacing.interact_size.y = CONTROL_HEIGHT;
     style.spacing.menu_margin = egui::Margin::same(4);
+    style.spacing.scroll.bar_width = SCROLL_BAR_WIDTH;
+    // Scroll bar handles take the foreground colour, which can differ from the fill of controls.
+    style.spacing.scroll.foreground_color = true;
 }
 
 fn set_visuals(visuals: &mut Visuals, c: &Colors) {
@@ -231,6 +235,7 @@ fn set_widgets(widgets: &mut egui::style::Widgets, c: &Colors) {
         w.bg_stroke = Stroke::new(1.0, c.border);
     }
     widgets.noninteractive.bg_stroke = Stroke::new(1.0, c.separator);
+    widgets.inactive.fg_stroke.color = c.control;
     widgets.hovered.bg_stroke = Stroke::new(1.0, c.control);
     // egui paints the focused widget as active, so this stroke is its focus ring.
     widgets.active.bg_stroke = Stroke::new(2.0, c.accent);
@@ -307,6 +312,18 @@ mod tests {
             let visuals = ctx.global_style().visuals.clone();
             let ratio = contrast(visuals.warn_fg_color, visuals.panel_fill);
             assert!(ratio >= 4.5, "{} warning {ratio}", theme.id);
+        }
+    }
+
+    #[test]
+    fn scroll_handles_stand_out_from_their_track_in_every_theme() {
+        let ctx = Context::default();
+        for theme in all() {
+            apply(&ctx, theme);
+            let visuals = ctx.global_style().visuals.clone();
+            let handle = visuals.widgets.inactive.fg_stroke.color;
+            let ratio = contrast(handle, visuals.extreme_bg_color);
+            assert!(ratio >= 3.0, "{} scroll handle {ratio}", theme.id);
         }
     }
 
