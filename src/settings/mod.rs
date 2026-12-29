@@ -28,7 +28,7 @@ const SIDEBAR_WIDTH: f32 = 216.0;
 pub const PAGE_WIDTH: f32 = 760.0;
 const TITLE_GAP: f32 = 4.0;
 /// Room kept free on the right of a page for the scroll bar.
-const SCROLL_BAR_ROOM: f32 = 12.0;
+const SCROLL_BAR_ROOM: f32 = crate::theme::SCROLL_BAR_WIDTH + 2.0;
 
 /// The settings as their own native window, for `Context::show_viewport_immediate`.
 pub fn window(title: impl Into<String>) -> ViewportBuilder {
