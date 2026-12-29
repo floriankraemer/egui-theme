@@ -429,10 +429,8 @@ fn tab_list(ui: &mut Ui, documents: &mut Documents) {
         ui.add_space(TAB_CURVE);
         for (index, name) in documents.names.iter().enumerate() {
             let selected = index == documents.active;
-            let separator = !selected && index > 0 && index - 1 != documents.active;
             let tab = TabWidget::new(name, "Close tab")
                 .selected(selected)
-                .separator(separator)
                 .dot((*name == "website").then_some(theme::colors(ui.ctx()).accent));
             let size = egui::vec2(tab.width(ui), TAB_HEIGHT);
             let (rect, _) = ui.allocate_exact_size(size, egui::Sense::hover());

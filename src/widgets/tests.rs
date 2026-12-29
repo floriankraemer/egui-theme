@@ -246,6 +246,26 @@ fn strip(title: &'static str, offset: f32, max: f32) -> Harness<'static, Strip> 
         )
 }
 
+/// The horizontal lines of one frame, as (from, to).
+fn lines(harness: &Harness<'_, Strip>) -> Vec<(f32, f32)> {
+    let horizontal = |shape: &egui::Shape| match shape {
+        egui::Shape::LineSegment { points, .. } => Some((points[0].x, points[1].x)),
+        _ => None,
+    };
+    let shapes = harness.output().shapes.iter();
+    shapes
+        .filter_map(|clipped| horizontal(&clipped.shape))
+        .collect()
+}
+
+#[test]
+fn the_outline_of_the_selected_tab_runs_on_across_the_strip() {
+    let harness = strip("demo", 0.0, 0.0);
+    let lines = lines(&harness);
+    assert!(lines.iter().any(|(from, _)| *from <= 8.0), "{lines:?}");
+    assert!(lines.iter().any(|(_, to)| *to >= 392.0), "{lines:?}");
+}
+
 #[test]
 fn a_tab_is_selected_and_closed_by_different_clicks() {
     let mut harness = strip("demo", 0.0, 0.0);
