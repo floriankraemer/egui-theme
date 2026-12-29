@@ -297,12 +297,18 @@ The selected tab is filled like the bar below it and flows into it, so nothing m
 - Strip: 40 high, the tabs standing on its lower edge. Fill `bg` on dark themes and `hi` on light ones, where `bg` is too close to `panel`.
 - Tab: 84 to 180 wide, top corners radius 8, padding 12 left and 6 right, gap 8. The selected tab is 36 high, the others 34. There is no space between tabs.
 - Selected: fill `panel`, content `text`, and two concave corners of radius 8 beside its lower edge.
-- Others: no fill, content `dim`. Hovered: 55 % of the way from the strip to `panel`. Between two unselected tabs stands a 1 px `border` line, 9 inside at top and bottom.
+- Others: no fill, content `dim`. Hovered: 55 % of the way from the strip to `panel`. Each has a 1 px `border` outline on its sides and top, 3 inside its place.
+- The selected tab has a 1 px `control` outline, which runs on along the foot of the whole strip.
 - A title that does not fit fades out over its last 20 px. The tooltip of such a tab says more.
 - Close button: 20 × 20, radius 4, 16 px icon, fill `hi` when hovered. A middle click on the tab closes it too.
 - Optional: an 8 px dot before the title, and a 2 px line along the bottom for tabs that form a group.
 - When the tabs no longer fit at their narrowest, an arrow appears at each side of them and every tab is up to 120 wide. One click moves by one tab, the mouse wheel scrolls too, and an arrow is disabled at its end. Buttons that act on the strip, such as "new tab", stay at the right.
 - Keyboard focus draws the ring inside the tab.
+
+### Scroll bar
+
+14 wide. The handle is `control` on a track of `bg`.
+A bar that floats over its content must not cover buttons at the right edge: give such a list a bar that takes room of its own.
 
 ### Switch
 
@@ -632,8 +638,8 @@ body {
 .ui-tabs { display: flex; align-items: flex-end; height: 40px; padding: 0 8px; background: var(--strip, var(--bg)); }
 .ui-tab { position: relative; display: flex; align-items: center; gap: 8px; box-sizing: border-box; height: 34px; min-width: 84px; max-width: 180px; padding: 0 6px 0 12px; border-radius: 8px 8px 0 0; color: var(--dim); white-space: nowrap; }
 .ui-tab:hover { background: color-mix(in srgb, var(--panel) 55%, transparent); }
-.ui-tab[aria-selected="false"] + .ui-tab[aria-selected="false"]::before { content: ""; position: absolute; left: 0; top: 9px; bottom: 9px; width: 1px; background: var(--border); }
-.ui-tab[aria-selected="true"] { z-index: 1; height: 36px; background: var(--panel); color: var(--text); }
+.ui-tab[aria-selected="false"] { margin: 0 3px; border: 1px solid var(--border); border-bottom: 0; }
+.ui-tab[aria-selected="true"] { z-index: 1; height: 36px; border: 1px solid var(--control); border-bottom: 0; background: var(--panel); color: var(--text); }
 .ui-tab[aria-selected="true"]::before, .ui-tab[aria-selected="true"] .ui-tab-end { content: ""; position: absolute; bottom: 0; width: 8px; height: 8px; }
 .ui-tab[aria-selected="true"]::before { left: -8px; background: radial-gradient(circle at 0 0, transparent 8px, var(--panel) 8.5px); }
 .ui-tab[aria-selected="true"] .ui-tab-end { right: -8px; background: radial-gradient(circle at 100% 0, transparent 8px, var(--panel) 8.5px); }
